@@ -2,8 +2,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 // ABYSS-09 — a self-contained, procedural survival run.
 const canvas = document.querySelector('#game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: innerWidth >= 700, alpha: false });
+const renderPixelRatio = () => Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1 : 1.35);
+renderer.setPixelRatio(renderPixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -17,7 +18,11 @@ const ui = Object.fromEntries(['hud','title-screen','pause-screen','end-screen',
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const geometryCache={box:new Map(),cylinder:new Map(),sphere:new Map()};
 const material=(color,roughness=.8,metalness=.1,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:1});
+const basicMaterials=new Map();
+function basicMaterial(color){if(!basicMaterials.has(color))basicMaterials.set(color,new THREE.MeshBasicMaterial({color}));return basicMaterials.get(color);}
+function cachedGeometry(type,key,create){const cache=geometryCache[type];if(!cache.has(key))cache.set(key,create());return cache.get(key);}
 const mats={floor:material(0x243b3a),wall:material(0x344c49),dark:material(0x111f22),rust:material(0x684d3d),steel:material(0x607a77,.48,.72),yellow:material(0xc38d40,.6,.35,0x231300),cyan:material(0x65d8d0,.4,.25,0x46c9bd),glass:new THREE.MeshPhysicalMaterial({color:0x6ab5b0,roughness:.18,metalness:.1,transparent:true,opacity:.35}),red:material(0xdc584b,.4,.1,0x662219),coral:material(0x925c5d,.88,.05,0x22090e)};
 scene.add(new THREE.HemisphereLight(0x7db5af,0x101a1d,1.15));
 const ambient=new THREE.DirectionalLight(0x8ccac8,1.35); ambient.position.set(-14,28,8); scene.add(ambient);
@@ -36,10 +41,11 @@ const worldFloor=new THREE.Mesh(new THREE.CircleGeometry(54,96),mats.floor);worl
 const floorGrid=new THREE.GridHelper(106,44,0x52817c,0x315b58);floorGrid.position.y=-.09;floorGrid.material.transparent=true;floorGrid.material.opacity=.2;env.add(floorGrid);
 const outerRing=new THREE.Mesh(new THREE.TorusGeometry(42,.45,8,128),mats.dark);outerRing.rotation.x=Math.PI/2;outerRing.position.y=.12;env.add(outerRing);
 const innerRing=new THREE.Mesh(new THREE.TorusGeometry(24,.18,6,128),mats.cyan);innerRing.rotation.x=Math.PI/2;innerRing.position.y=.08;innerRing.material.transparent=true;innerRing.material.opacity=.3;env.add(innerRing);
-function addBox(parent,pos,size,mat,rotY=0){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.copy(pos);m.rotation.y=rotY;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function addCylinder(parent,pos,rTop,rBot,h,mat,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBot,h,segments),mat);m.position.copy(pos);m.castShadow=true;parent.add(m);return m;}
-function addSphere(parent,pos,scale,mat,segments=16){const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(8,segments>>1)),mat);m.position.copy(pos);m.scale.set(...scale);m.castShadow=true;parent.add(m);return m;}
-function addGlow(pos,color=0x55dcd0,size=.16){const bulb=addSphere(env,pos,[size,size,size],new THREE.MeshBasicMaterial({color}));addLight(pos,color,1.2,5);return bulb;}
+function addBox(parent,pos,size,mat,rotY=0){const key=`${size[0]}|${size[1]}|${size[2]}`;const geometry=cachedGeometry('box',key,()=>new THREE.BoxGeometry(...size));const m=new THREE.Mesh(geometry,mat);m.position.copy(pos);m.rotation.y=rotY;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function addCylinder(parent,pos,rTop,rBot,h,mat,segments=12){const key=`${rTop}|${rBot}|${h}|${segments}`;const geometry=cachedGeometry('cylinder',key,()=>new THREE.CylinderGeometry(rTop,rBot,h,segments));const m=new THREE.Mesh(geometry,mat);m.position.copy(pos);m.castShadow=true;parent.add(m);return m;}
+function addSphere(parent,pos,scale,mat,segments=16){const key=`${segments}|${Math.max(8,segments>>1)}`;const geometry=cachedGeometry('sphere',key,()=>new THREE.SphereGeometry(1,segments,Math.max(8,segments>>1)));const m=new THREE.Mesh(geometry,mat);m.position.copy(pos);m.scale.set(...scale);m.castShadow=true;parent.add(m);return m;}
+let glowIndex=0;
+function addGlow(pos,color=0x55dcd0,size=.16){const bulb=addSphere(env,pos,[size,size,size],basicMaterial(color));if(glowIndex++%4===0)addLight(pos,color,1.2,5);return bulb;}
 function seeded(seed){let n=seed;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;}}
 const rand=seeded(90109);
 
@@ -67,14 +73,14 @@ particleGeo.setAttribute('position',new THREE.BufferAttribute(particlePos,3));co
 // Procedural rippling caustic shader projected over the floor.
 const caustic=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0}},vertexShader:`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`varying vec2 vUv; uniform float time; void main(){vec2 p=vUv*16.0; float a=sin(p.x+sin(p.y*1.3+time*.55)*1.8+time*.35); float b=sin(p.y+sin(p.x*1.6-time*.38)*1.7-time*.25); float c=sin((p.x+p.y)*.65+time*.3); float v=pow(max(0.0,a*b*c),5.0); gl_FragColor=vec4(.22,.82,.73,v*.18);}` }));caustic.rotation.x=-Math.PI/2;caustic.position.y=-.065;env.add(caustic);
 // Fabrication bench, salvage caches, oxygen points and three sealed mini-boss sectors.
-function beacon(pos,color=0x5de5d4,label=''){const g=new THREE.Group();g.position.copy(pos);env.add(g);addCylinder(g,vec(0,.35,0),.7,.85,.7,mats.dark,12);addCylinder(g,vec(0,.72,0),.3,.6,.14,mats.steel,12);const orb=addSphere(g,vec(0,1.18,0),[.25,.25,.25],new THREE.MeshBasicMaterial({color}));addLight(pos.clone().add(vec(0,1.2,0)),color,2,9);if(label){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const c=canvas.getContext('2d');c.fillStyle='#9ef3de';c.font='bold 22px monospace';c.textAlign='center';c.fillText(label,128,40);const tex=new THREE.CanvasTexture(canvas);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.position.set(0,2.2,0);sprite.scale.set(3.2,.8,1);g.add(sprite);}return g;}
+function beacon(pos,color=0x5de5d4,label=''){const g=new THREE.Group();g.position.copy(pos);env.add(g);addCylinder(g,vec(0,.35,0),.7,.85,.7,mats.dark,12);addCylinder(g,vec(0,.72,0),.3,.6,.14,mats.steel,12);const orb=addSphere(g,vec(0,1.18,0),[.25,.25,.25],basicMaterial(color));addLight(pos.clone().add(vec(0,1.2,0)),color,2,9);if(label){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const c=canvas.getContext('2d');c.fillStyle='#9ef3de';c.font='bold 22px monospace';c.textAlign='center';c.fillText(label,128,40);const tex=new THREE.CanvasTexture(canvas);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.position.set(0,2.2,0);sprite.scale.set(3.2,.8,1);g.add(sprite);}return g;}
 const bench=beacon(vec(0,0,-1),0xffbe63,'FAB / 01');
 const ventPositions=[vec(-7,0,9),vec(8,0,-9),vec(-29,0,-2),vec(28,0,4),vec(0,0,-33)];
 const vents=ventPositions.map((p,i)=>{const v=beacon(p,0x68dcd6,`O₂ / 0${i+1}`);const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.09,7,24),mats.cyan);ring.rotation.x=Math.PI/2;ring.position.y=.12;v.add(ring);return v;});
 const cachePositions=[vec(-4,0,11),vec(5,0,7),vec(-8,0,-4),vec(12,0,-5),vec(-22,0,-12),vec(24,0,-12)];
 for(let i=0;i<cachePositions.length;i++){const g=new THREE.Group();g.position.copy(cachePositions[i]);env.add(g);addBox(g,vec(0,.42,0),[1.2,.85,.9],i%2?mats.rust:mats.steel,rand());addBox(g,vec(0,.87,0),[1.28,.12,.98],mats.yellow);addGlow(cachePositions[i].clone().add(vec(0,1.25,0)),0xffc15e,.1);pickups.push({group:g,type:'scrap',active:true,amount:1});}
 const sectorSpots=[vec(-19,0,-20),vec(20,0,-19),vec(0,0,27)];
-const sectorPads=sectorSpots.map((p,i)=>{const g=beacon(p.clone(),[0x5ee6d7,0xffaa61,0x83aaff][i],`SECTOR 0${i+1}`);g.userData.sector=i;const ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,.08,6,36),new THREE.MeshBasicMaterial({color:[0x53cfc1,0xe68c47,0x5586ce][i],transparent:true,opacity:.7}));ring.rotation.x=Math.PI/2;ring.position.y=.14;g.add(ring);return g;});
+const sectorPads=sectorSpots.map((p,i)=>{const g=beacon(p.clone(),[0x5ee6d7,0xffaa61,0x83aaff][i],`SECTOR 0${i+1}`);g.userData.sector=i;const ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,.08,6,36),basicMaterial([0x53cfc1,0xe68c47,0x5586ce][i]).clone());ring.material.transparent=true;ring.material.opacity=.7;ring.rotation.x=Math.PI/2;ring.position.y=.14;g.add(ring);return g;});
 
 // Diver suit and beam. The helmet lamp is a real cone of light, not a screen overlay.
 const diver=new THREE.Group();scene.add(diver);
@@ -215,7 +221,7 @@ function updateCamera(dt){const target=player.pos.clone().add(vec(0,1.15,0));if(
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);if(gameState==='play'){elapsed+=dt;updatePlayer(dt);updateProjectiles(dt);updateEffects(dt);updateWorld(dt);updateCamera(dt);updateStats();if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.remove('show');}if(flashTimer>0){flashTimer-=dt;if(flashTimer<=0)ui['hit-flash'].classList.remove('active');}}else if(gameState==='title'||gameState==='pause'||gameState==='end'){updateWorld(Math.min(dt,.016));updateCamera(dt);}
   renderer.render(scene,camera);
 }
-function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);}
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio());renderer.setSize(innerWidth,innerHeight);}
 addEventListener('resize',onResize);
 
 setObjective();updateStats();diver.position.copy(player.pos);updateCamera(.016);animate();
