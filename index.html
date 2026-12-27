@@ -1,53 +1,50 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#06151a" />
-  <title>ABYSS-09 // The Drowned</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <title>ABYSS-09 // Los Ahogados</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <main id="game-shell">
-    <canvas id="game" aria-label="ABYSS-09 underwater survival game"></canvas>
+    <canvas id="game" aria-label="Juego de supervivencia submarina ABYSS-09"></canvas>
     <div class="scanlines"></div>
     <div class="vignette"></div>
     <div id="hud" class="hidden">
       <header class="topbar">
-        <div class="brand"><span class="brand-mark">A</span><div><b>ABYSS<span>-09</span></b><small>DEEP SEA RESEARCH FACILITY</small></div></div>
-        <div class="sector-readout"><span class="live-dot"></span><span id="sector-name">OUTER ACCESS</span><small id="depth-readout">DEPTH 1,840 M</small></div>
-        <button id="pause-button" class="icon-button" aria-label="Pause">Ⅱ</button>
+        <div class="brand"><span class="brand-mark">A</span><div><b>ABYSS<span>-09</span></b><small>INSTALACIÓN DE INVESTIGACIÓN MARINA</small></div></div>
+        <div class="sector-readout"><span class="live-dot"></span><span id="sector-name">ACCESO EXTERIOR</span><small id="depth-readout">PROFUNDIDAD 1.840 M</small></div>
+        <button id="pause-button" class="icon-button" aria-label="Pausar">Ⅱ</button>
       </header>
       <section class="left-stack">
-        <div class="objective panel"><div class="eyebrow">CURRENT DIRECTIVE <span id="objective-count">01 / 04</span></div><strong id="objective-title">Recover station supplies</strong><p id="objective-copy">Search the wreckage. Find enough scrap to arm yourself.</p><div class="progress-track"><i id="objective-progress"></i></div></div>
+        <div class="objective panel"><div class="eyebrow">DIRECTIVA ACTUAL <span id="objective-count">01 / 04</span></div><strong id="objective-title">Recupera suministros</strong><p id="objective-copy">Busca entre los restos. Reúne chatarra para equiparte.</p><div class="progress-track"><i id="objective-progress"></i></div></div>
         <div class="vitals panel">
-          <div class="vital-row"><span class="vital-icon health-icon">+</span><div class="vital-content"><div class="vital-label"><b>INTEGRITY</b><span id="health-value">100%</span></div><div class="meter"><i id="health-bar"></i></div></div></div>
-          <div class="vital-row"><span class="vital-icon oxygen-icon">◉</span><div class="vital-content"><div class="vital-label"><b>OXYGEN</b><span id="oxygen-value">100%</span></div><div class="meter oxygen-meter"><i id="oxygen-bar"></i></div></div></div>
-          <div class="vital-row"><span class="vital-icon stamina-icon">ϟ</span><div class="vital-content"><div class="vital-label"><b>SUIT POWER</b><span id="stamina-value">100%</span></div><div class="meter stamina-meter"><i id="stamina-bar"></i></div></div></div>
-          <div class="resource-line"><span>▣ <b id="scrap-count">00</b> SCRAP</span><span>◈ <b id="core-count">00</b> CORES</span></div>
+          <div class="vital-row"><span class="vital-icon health-icon">+</span><div class="vital-content"><div class="vital-label"><b>INTEGRIDAD</b><span id="health-value">100%</span></div><div class="meter"><i id="health-bar"></i></div></div></div>
+          <div class="vital-row"><span class="vital-icon oxygen-icon">◉</span><div class="vital-content"><div class="vital-label"><b>OXÍGENO</b><span id="oxygen-value">100%</span></div><div class="meter oxygen-meter"><i id="oxygen-bar"></i></div></div></div>
+          <div class="vital-row"><span class="vital-icon stamina-icon">ϟ</span><div class="vital-content"><div class="vital-label"><b>ENERGÍA DEL TRAJE</b><span id="stamina-value">100%</span></div><div class="meter stamina-meter"><i id="stamina-bar"></i></div></div></div>
+          <div class="resource-line"><span>▣ <b id="scrap-count">00</b> CHATARRA</span><span>◈ <b id="core-count">00</b> NÚCLEOS</span></div>
         </div>
       </section>
-      <div class="center-marker"><i></i><b></b><span id="aim-label">AIM</span></div>
-      <div class="boss-hud hidden" id="boss-hud"><div class="boss-top"><span>HOSTILE SIGNATURE</span><b id="boss-phase">PHASE I</b></div><div class="boss-name" id="boss-name">PAPAYO</div><div class="boss-track"><i id="boss-bar"></i></div><div class="boss-foot"><span>APEX CLASS // LEVEL BLACK</span><span id="boss-health">100%</span></div></div>
-      <footer class="bottom-hud"><div class="weapon-card"><div class="weapon-icon" id="weapon-icon">⌁</div><div><small>SELECTED LOADOUT <span id="weapon-slot">01</span></small><b id="weapon-name">DIVING KNIFE</b></div><span class="ammo-count" id="ammo-count">∞</span></div><div class="hotkeys"><span><kbd>WASD</kbd> MOVE <kbd>SHIFT</kbd> BOOST</span><span><kbd>CLICK</kbd> FIRE <kbd>E</kbd> USE <kbd>Q</kbd> LOCK</span><span><kbd>1—4</kbd> GEAR <kbd>ESC</kbd> PAUSE</span></div><div class="signal"><i></i> SIGNAL LOST <b>00:09:44</b></div></footer>
+      <div class="center-marker"><i></i><b></b><span id="aim-label">MIRA</span></div>
+      <div class="boss-hud hidden" id="boss-hud"><div class="boss-top"><span>SEÑAL HOSTIL</span><b id="boss-phase">FASE I</b></div><div class="boss-name" id="boss-name">PAPAYO</div><div class="boss-track"><i id="boss-bar"></i></div><div class="boss-foot"><span>CLASE MÁXIMA // NIVEL NEGRO</span><span id="boss-health">100%</span></div></div>
+      <footer class="bottom-hud"><div class="weapon-card"><div class="weapon-icon" id="weapon-icon">⌁</div><div><small>EQUIPO SELECCIONADO <span id="weapon-slot">01</span></small><b id="weapon-name">CUCHILLO DE BUCEO</b></div><span class="ammo-count" id="ammo-count">∞</span></div><div class="hotkeys"><span><kbd>WASD</kbd> MOVER <kbd>SHIFT</kbd> IMPULSO</span><span><kbd>CLIC</kbd> ATACAR <kbd>E</kbd> USAR <kbd>Q</kbd> FIJAR</span><span><kbd>1—4</kbd> EQUIPO <kbd>ESC</kbd> PAUSA</span></div><div class="signal"><i></i> SEÑAL PERDIDA <b>00:09:44</b></div></footer>
       <div id="toast" class="toast"></div>
-      <div id="interact-prompt" class="interact-prompt hidden"><kbd>E</kbd><span>INTERACT</span></div>
+      <div id="interact-prompt" class="interact-prompt hidden"><kbd>E</kbd><span>INTERACTUAR</span></div>
       <div id="hit-flash"></div>
     </div>
     <section class="screen" id="title-screen">
-      <div class="title-kicker"><span class="live-dot"></span> EMERGENCY BEACON // 09.04.38</div>
-      <div class="title-block"><div class="title-overline">THE HADAL ZONE IS NOT EMPTY</div><h1>ABYSS<span>-09</span></h1><div class="title-sub">THE DROWNED</div></div>
-      <p class="title-copy">The station went dark six days ago. Something has learned to open the doors.<br>Recover the sector cores. Find a way out. Do not let it hear you.</p>
-      <button id="start-button" class="primary-button"><span>BEGIN DESCENT</span><b>↗</b></button>
-      <div class="title-footer"><span>FIELD RECORDING // DIVER 06</span><span>WASD MOVE · MOUSE AIM · CLICK ATTACK</span><span>V 1.09.04</span></div>
-      <div class="title-side">PACIFIC TRENCH <i>—</i> 1,840 METERS</div>
+      <div class="title-kicker"><span class="live-dot"></span> BALIZA DE EMERGENCIA // 09.04.38</div>
+      <div class="title-block"><div class="title-overline">LA ZONA HADAL NO ESTÁ VACÍA</div><h1>ABYSS<span>-09</span></h1><div class="title-sub">LOS AHOGADOS</div></div>
+      <p class="title-copy">La estación quedó a oscuras hace seis días. Algo aprendió a abrir las puertas.<br>Recupera los núcleos del sector. Encuentra una salida. No dejes que te oiga.</p>
+      <button id="start-button" class="primary-button"><span>INICIAR DESCENSO</span><b>↗</b></button>
+      <div class="title-footer"><span>REGISTRO DE CAMPO // BUZO 06</span><span>WASD MOVER · RATÓN APUNTAR · CLIC ATACAR</span><span>V 1.09.04</span></div>
+      <div class="title-side">FOSA DEL PACÍFICO <i>—</i> 1.840 METROS</div>
     </section>
-    <section class="screen hidden" id="pause-screen"><div class="pause-card"><div class="eyebrow">DIVER 06 // SESSION SUSPENDED</div><h2>PAUSED<span>.</span></h2><p>The deep is still waiting.</p><button id="resume-button" class="primary-button"><span>RESUME DESCENT</span><b>↗</b></button><button id="restart-button" class="text-button">RESTART FROM CHECKPOINT</button><div class="pause-controls">WASD move <i>·</i> Mouse aim <i>·</i> Click attack <i>·</i> E interact <i>·</i> Q lock-on</div></div></section>
-    <section class="screen hidden" id="end-screen"><div class="pause-card"><div class="eyebrow" id="end-kicker">MISSION REPORT // ABYSS-09</div><h2 id="end-title">SIGNAL LOST<span>.</span></h2><p id="end-copy">The station has claimed another diver.</p><button id="again-button" class="primary-button"><span>DESCEND AGAIN</span><b>↗</b></button><div class="run-stats" id="run-stats"></div></div></section>
-    <div id="loading" class="loading"><div class="loading-mark">A</div><span>CALIBRATING PRESSURE SUIT</span><i></i></div>
+    <section class="screen hidden" id="pause-screen"><div class="pause-card"><div class="eyebrow">BUZO 06 // SESIÓN EN PAUSA</div><h2>EN PAUSA<span>.</span></h2><p>Las profundidades aún te esperan.</p><button id="resume-button" class="primary-button"><span>REANUDAR DESCENSO</span><b>↗</b></button><button id="restart-button" class="text-button">REINICIAR DESDE EL PUNTO DE CONTROL</button><div class="pause-controls">WASD mover <i>·</i> Ratón apuntar <i>·</i> Clic atacar <i>·</i> E interactuar <i>·</i> Q fijar objetivo</div></div></section>
+    <section class="screen hidden" id="end-screen"><div class="pause-card"><div class="eyebrow" id="end-kicker">INFORME DE MISIÓN // ABYSS-09</div><h2 id="end-title">SEÑAL PERDIDA<span>.</span></h2><p id="end-copy">La estación se ha cobrado otro buzo.</p><button id="again-button" class="primary-button"><span>VOLVER A DESCENDER</span><b>↗</b></button><div class="run-stats" id="run-stats"></div></div></section>
+    <div id="loading" class="loading"><div class="loading-mark">A</div><span>CALIBRANDO TRAJE DE PRESIÓN</span><i></i></div>
   </main>
   <script type="module" src="./game.js"></script>
 </body>
